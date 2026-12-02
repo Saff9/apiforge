@@ -42,6 +42,18 @@ async def test_http_requests_redirect_to_https_outside_localhost():
 
 
 @pytest.mark.anyio
+async def test_forwarded_https_header_is_accepted_behind_proxy():
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://api.example.test",
+        follow_redirects=False,
+    ) as client:
+        response = await client.get("/ping", headers={"X-Forwarded-Proto": "https"})
+
+    assert response.status_code == 200
+
+
+@pytest.mark.anyio
 async def test_local_http_is_allowed_for_development():
     async with AsyncClient(
         transport=ASGITransport(app=app),

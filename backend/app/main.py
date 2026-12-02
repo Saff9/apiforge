@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.logging import save_db_log, setup_logging
-from app.core.transport import is_loopback_host
+from app.core.transport import is_https_request, is_loopback_host
 
 setup_logging()
 logger = logging.getLogger("apiforge.http")
@@ -22,7 +22,7 @@ app = FastAPI(
 
 @app.middleware("http")
 async def require_https(request: Request, call_next):
-    if request.url.scheme != "https" and not is_loopback_host(request.url.hostname):
+    if not is_https_request(request) and not is_loopback_host(request.url.hostname):
         return RedirectResponse(
             url=str(request.url.replace(scheme="https")),
             status_code=status.HTTP_307_TEMPORARY_REDIRECT,

@@ -11,7 +11,7 @@ from app.core.security import (
     get_password_hash,
     verify_password,
 )
-from app.core.transport import is_loopback_host
+from app.core.transport import is_https_request, is_loopback_host
 from app.models.user import User
 from app.schemas.user import LoginResponse, Token, UserCreate, UserLogin, UserResponse
 from app.services.rate_limiter import rate_limit
@@ -26,7 +26,7 @@ def _cookie_options(request: Request) -> dict:
         "httponly": True,
         "secure": (
             settings.REFRESH_COOKIE_SAMESITE == "none"
-            or request.url.scheme == "https"
+            or is_https_request(request)
             or not is_loopback_host(request.url.hostname)
         ),
         "samesite": settings.REFRESH_COOKIE_SAMESITE,

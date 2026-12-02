@@ -5,6 +5,7 @@ import {
   clearAccessToken,
   clearLegacyTokens,
   fetchCurrentUser,
+  getAccessToken,
   saveAccessToken,
   SESSION_EXPIRED_EVENT,
 } from "../shared/api/client";
@@ -22,22 +23,31 @@ export function AuthProvider({ children }) {
 
     clearLegacyTokens();
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
-    api
-      .post("/users/refresh")
-      .then(({ data }) => {
+    const restoreSession = async () => {
+      try {
+        const { data } = await api.post("/users/refresh");
         saveAccessToken(data.access_token);
-        return fetchCurrentUser();
-      })
-      .then((currentUser) => {
+        const currentUser = await fetchCurrentUser();
         if (active) setUser(currentUser);
-      })
-      .catch(() => {
-        clearAccessToken();
-        if (active) setUser(null);
-      })
-      .finally(() => {
+      } catch {
+        if (!getAccessToken()) {
+          clearAccessToken();
+          if (active) setUser(null);
+          return;
+        }
+        try {
+          const currentUser = await fetchCurrentUser();
+          if (active) setUser(currentUser);
+        } catch {
+          clearAccessToken();
+          if (active) setUser(null);
+        }
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+
+    restoreSession();
 
     return () => {
       active = false;

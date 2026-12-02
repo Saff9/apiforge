@@ -5,8 +5,9 @@ const apiBaseUrl = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/$/, ""
 export const SESSION_EXPIRED_EVENT = "apiforge:session-expired";
 export const api = axios.create({ baseURL: apiBaseUrl, withCredentials: true });
 
+const ACCESS_TOKEN_KEY = "apiforge_access_token";
 let refreshRequest = null;
-let accessToken = null;
+let accessToken = typeof window !== "undefined" ? sessionStorage.getItem(ACCESS_TOKEN_KEY) : null;
 
 function isLocalhost(hostname) {
   const normalizedHost = hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -78,12 +79,22 @@ api.interceptors.response.use(
   },
 );
 
+export function getAccessToken() {
+  return accessToken;
+}
+
 export function saveAccessToken(token) {
   accessToken = token;
+  if (typeof window !== "undefined") {
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+  }
 }
 
 export function clearAccessToken() {
   accessToken = null;
+  if (typeof window !== "undefined") {
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  }
 }
 
 export function clearLegacyTokens() {
